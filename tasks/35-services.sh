@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 
-run_chroot() {
+run_postinstall() {
     install_template zram-generator.conf /etc/systemd/zram-generator.conf
     install_template reflector.conf /etc/xdg/reflector/reflector.conf
     install_template paccache.hook /etc/pacman.d/hooks/paccache.hook
 
-    systemctl enable NetworkManager.service
-    systemctl enable bluetooth.service
-    systemctl enable ufw.service
-    systemctl enable systemd-timesyncd.service
-    systemctl enable systemd-zram-setup@zram0.service
-    systemctl enable reflector.timer
+    systemctl enable NetworkManager.service || warn "NetworkManager failed"
+    systemctl enable bluetooth.service || warn "bluetooth failed"
+    systemctl enable ufw.service || warn "ufw failed"
+    systemctl enable systemd-timesyncd.service || warn "systemd-timesyncd failed"
+    systemctl enable systemd-zram-setup@zram0.service || warn "systemd-zram-setup@zram0 failed"
+    systemctl enable reflector.timer || warn "reflector failed"
 
     ufw default deny incoming
     ufw default allow outgoing

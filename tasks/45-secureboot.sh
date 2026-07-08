@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-secureboot_sign_efi_file() {
+secureboot_sign_file() {
     local file="$1"
 
     if [[ -f "$file" ]]; then
@@ -10,7 +10,7 @@ secureboot_sign_efi_file() {
     fi
 }
 
-secureboot_clear_efi_variable_immutable_flags() {
+secureboot_clear_immutable_flags() {
     local var
     local -a patterns=(
         /sys/firmware/efi/efivars/PK-*
@@ -25,34 +25,30 @@ secureboot_clear_efi_variable_immutable_flags() {
     done
 }
 
-run_chroot() {
+run_postinstall() {
     local sbctl_status
+    local file
+    local -a sign_candidates=(
+        /boot/EFI/systemd/systemd-bootx64.efi
+        /boot/EFI/BOOT/BOOTX64.EFI
+        /boot/EFI/Linux/arch-linux.efi
+        /boot/EFI/Linux/arch-linux-fallback.efi
+        /boot/vmlinuz-linux
+    )
+
+    command -v sbctl >/dev/null 2>&1 || die "sbctl is required for Secure Boot setup."
 
     install_template 99-secureboot-sign.hook /etc/pacman.d/hooks/99-secureboot-sign.hook
-
-    if ! sbctl_status="$(sbctl status 2>&1)"; then
-        warn "sbctl status failed; secure boot signing will need manual review."
-        printf '%s\n' "$sbctl_status"
-        return 0
-    fi
 
     if ! grep -Eq '^Installed:[[:space:]].*(yes|✓)' <<<"$sbctl_status"; then
         sbctl create-keys
     fi
 
-    secureboot_sign_efi_file /boot/EFI/systemd/systemd-bootx64.efi
-    secureboot_sign_efi_file /boot/EFI/BOOT/BOOTX64.EFI
-    secureboot_sign_efi_file /boot/EFI/Linux/arch-linux.efi
-    secureboot_sign_efi_file /boot/EFI/Linux/arch-linux-fallback.efi
-    secureboot_sign_efi_file /boot/vmlinuz-linux
+    for file in "${sign_candidates[@]}"; do
+        secureboot_sign_file "$file"
+    done
 
     log "Checking Secure Boot enrollment state..."
-    if ! sbctl_status="$(sbctl status 2>&1)"; then
-        warn "Could not read sbctl status:"
-        printf '%s\n' "$sbctl_status"
-        return 0
-    fi
-
     if ! grep -Eq '^Setup Mode:[[:space:]].*Enabled' <<<"$sbctl_status"; then
         warn "Firmware is not in Setup Mode, skipping Secure Boot key enrollment."
         warn "To enroll later: enter firmware Setup Mode and run sbctl enroll-keys --microsoft."
@@ -60,13 +56,12 @@ run_chroot() {
     fi
 
     log "Clearing immutable flags on Secure Boot EFI variables..."
-    secureboot_clear_efi_variable_immutable_flags
+    secureboot_clear_immutable_flags
 
     log "Enrolling Secure Boot keys with Microsoft certificates..."
     if sbctl enroll-keys --microsoft; then
         sbctl status
     else
         warn "Secure Boot key enrollment failed."
-        warn "If EFI variables are immutable, clear them manually and retry: sbctl enroll-keys --microsoft"
     fi
 }

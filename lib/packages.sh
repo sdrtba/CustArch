@@ -1,21 +1,5 @@
 #!/usr/bin/env bash
 
-CORE_PACKAGES=(
-    base
-    linux
-    linux-firmware
-)
-
-BUILD_PACKAGES=(
-    base-devel
-    rustup
-)
-
-BOOT_PACKAGES=(
-    efibootmgr
-    sbctl
-)
-
 ADMIN_PACKAGES=(
     sudo
     pacman-contrib
@@ -23,6 +7,7 @@ ADMIN_PACKAGES=(
     networkmanager
     openssh
     ufw
+    sbctl
 )
 
 CLI_PACKAGES=(
@@ -59,22 +44,7 @@ BACKUP_PACKAGES=(
 
 BTRFS_PACKAGES=(
     btrfs-progs
-    # btrfs-assistant
     compsize
-)
-
-AMD_PACKAGES=(
-    amd-ucode
-    mesa
-    vulkan-radeon
-)
-
-VM_PACKAGES=(
-    foot
-    mesa
-    qemu-guest-agent
-    virtualbox-guest-utils
-    open-vm-tools
 )
 
 DESKTOP_BASE_PACKAGES=(
@@ -167,23 +137,11 @@ aur_packages() {
 }
 
 target_packages() {
-    printf '%s\n' "${CORE_PACKAGES[@]}"
-    printf '%s\n' "${BUILD_PACKAGES[@]}"
-    printf '%s\n' "${BOOT_PACKAGES[@]}"
     printf '%s\n' "${ADMIN_PACKAGES[@]}"
     printf '%s\n' "${CLI_PACKAGES[@]}"
     printf '%s\n' "${STORAGE_PACKAGES[@]}"
     printf '%s\n' "${BACKUP_PACKAGES[@]}"
-
-    case "$FS_TYPE" in
-        btrfs) printf '%s\n' "${BTRFS_PACKAGES[@]}" ;;
-    esac
-
-    case "$GPU" in
-        amd) printf '%s\n' "${AMD_PACKAGES[@]}" ;;
-        vm) printf '%s\n' "${VM_PACKAGES[@]}" ;;
-    esac
-
+    printf '%s\n' "${BTRFS_PACKAGES[@]}"
     printf '%s\n' "${DESKTOP_BASE_PACKAGES[@]}"
     printf '%s\n' "${DESKTOP_AUDIO_PACKAGES[@]}"
     printf '%s\n' "${DESKTOP_HARDWARE_PACKAGES[@]}"

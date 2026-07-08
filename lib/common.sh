@@ -22,15 +22,15 @@ start_logging() {
 }
 
 log() {
-    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [*] %s\n' -1 "$*" >&2
+    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [INFO] %s\n' -1 "$*" >&2
 }
 
 warn() {
-    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [!] %s\n' -1 "$*" >&2
+    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [WARNING] %s\n' -1 "$*" >&2
 }
 
 die() {
-    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [!!!] %s\n' -1 "$*" >&2
+    printf '[%(%Y-%m-%dT%H:%M:%SZ)T] [ERROR] %s\n' -1 "$*" >&2
     exit 1
 }
 
@@ -38,12 +38,9 @@ require_root() {
     (( EUID == 0 )) || die "This command must be run as root."
 }
 
-require_arch_iso() {
+require_live_settings() {
     [[ -f /etc/arch-release ]] || die "This does not look like Arch Linux."
-    [[ -d /run/archiso ]] || die "This installer must run from the Arch Linux live ISO."
-}
-
-require_uefi() {
+    [[ -d /run/archiso ]] || die "Run this from the Arch Linux live ISO."
     [[ -d /sys/firmware/efi/efivars ]] || die "UEFI mode is required."
 }
 
@@ -54,7 +51,17 @@ require_file() {
 }
 
 require_network() {
-    ping -c 1 -W 3 github.com >/dev/null 2>&1 || die "Network check failed."
+    ping -c 1 -W 3 google.com >/dev/null 2>&1 || die "Network check failed."
+}
+
+require_user_exists() {
+    local username="$1"
+    id "$username" >/dev/null 2>&1 || die "User does not exist: $username"
+}
+
+is_valid_username() {
+    local username="$1"
+    [[ "$username" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]]
 }
 
 confirm_exact() {
@@ -66,12 +73,6 @@ confirm_exact() {
     printf 'Type exactly "%s" to continue: ' "$expected" >/dev/tty
     read -r answer </dev/tty
     [[ "$answer" == "$expected" ]] || die "Confirmation failed."
-}
-
-pacman_install() {
-    local packages=("$@")
-    ((${#packages[@]} > 0)) || return 0
-    pacman -S --needed --noconfirm "${packages[@]}"
 }
 
 install_template() {

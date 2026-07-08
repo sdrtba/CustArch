@@ -1,2 +1,4 @@
 .agents
 .codex
+user_credentials.json
+*.log

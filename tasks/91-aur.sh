@@ -7,14 +7,21 @@ aur_install_paru() {
         return 0
     fi
 
-    runuser -u "$USERNAME" -- rustup default stable ||
-        die "Failed to initialize rustup for $USERNAME."
+    if ! runuser -u "$USERNAME" -- rustup default stable; then
+        warn "Failed to initialize rustup for $USERNAME."
+        return 1
+    fi
 
-    build_dir="$(mktemp -d /tmp/custarch-paru.XXXXXX)" ||
-        die "Failed to create temporary paru build directory."
+    if ! build_dir="$(mktemp -d /tmp/custarch-paru.XXXXXX)"; then
+        warn "Failed to create temporary paru build directory."
+        return 1
+    fi
 
-    chown "$USERNAME:$USERNAME" "$build_dir" ||
-        die "Failed to chown paru build directory."
+    if ! chown "$USERNAME:$USERNAME" "$build_dir"; then
+        warn "Failed to chown paru build directory."
+        rm -rf -- "$build_dir"
+        return 1
+    fi
 
     log "Building paru from AUR..."
     if ! runuser -u "$USERNAME" -- git clone https://aur.archlinux.org/paru.git "$build_dir"; then
@@ -53,14 +60,13 @@ aur_install_packages() {
     fi
 }
 
-aur_run_setup() {
+run_postinstall() {
     local sudoers_file="/etc/sudoers.d/custarch-aur"
 
-    id "$USERNAME" >/dev/null 2>&1 || die "User does not exist: $USERNAME"
+    require_user_exists "$USERNAME"
 
     printf '%s ALL=(ALL:ALL) NOPASSWD: /usr/bin/pacman\n' "$USERNAME" > "$sudoers_file"
     chmod 0440 "$sudoers_file"
-    trap 'rm -f /etc/sudoers.d/custarch-aur' RETURN
 
     if aur_install_paru; then
         aur_install_packages
@@ -69,11 +75,4 @@ aur_run_setup() {
     fi
 
     rm -f "$sudoers_file"
-    trap - RETURN
-}
-
-run_post() {
-    if [[ "$INSTALL_PARU" == "yes" ]]; then
-        aur_run_setup
-    fi
 }

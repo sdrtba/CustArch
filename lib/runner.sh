@@ -6,7 +6,7 @@ run_tasks() {
 
     for task in "$SCRIPT_DIR"/tasks/*.sh; do
         [[ -e "$task" ]] || continue
-        unset -f run_live run_chroot run_post
+        unset -f "run_${mode}"
         source "$task"
 
         if declare -F "run_${mode}" >/dev/null 2>&1; then
@@ -16,5 +16,5 @@ run_tasks() {
         fi
     done
 
-    unset -f run_live run_chroot run_post
+    unset -f "run_${mode}"
 }
