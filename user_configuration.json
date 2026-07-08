@@ -14,7 +14,7 @@
   },
   "custom_commands": [],
   "disk_config": {
-    "btrfs_options": { "snapshot_config": "Timeshift" },
+    "btrfs_options": { "snapshot_config": null },
     "config_type": "manual_partitioning",
     "device_modifications": [
       {

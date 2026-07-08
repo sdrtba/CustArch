@@ -91,24 +91,6 @@ write_credentials() {
     mv -f -- "$tmp_file" "$CREDS_FILE"
 }
 
-on_exit() {
-    local file
-
-    # restore tty
-    stty echo </dev/tty 2>/dev/null || true
-
-    # cleanup credentials
-    for file in "$CREDS_FILE" "${CREDS_FILE}.tmp"; do
-        [[ -e "$file" ]] || continue
-
-        if command -v shred >/dev/null 2>&1; then
-            shred -u -- "$file" || rm -f -- "$file"
-        else
-            rm -f -- "$file"
-        fi
-    done
-}
-
 run_liveinstall() {
     local username user_password root_password user_hash root_hash
 
@@ -131,7 +113,7 @@ run_liveinstall() {
 
     log "Generated archinstall credentials: $CREDS_FILE"
     log "Running archinstall with config: $CONFIG_FILE"
-    archinstall --config "$CONFIG_FILE" --creds "$CREDS_FILE"
+    exec archinstall --config "$CONFIG_FILE" --creds "$CREDS_FILE"
 }
 
 run_postinstall() {
@@ -146,7 +128,6 @@ run_postinstall() {
 main() {
     case "${1:-}" in
         --live)
-            trap on_exit EXIT
             run_liveinstall
             ;;
         --post)

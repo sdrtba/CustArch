@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# 1GiB
-ROOT_PARTITION_START_BYTES=1074790400
+
+ROOT_PARTITION_START_BYTES=1074790400 # 1GiB for esp
+END_RESERVE=1048576          # reserve for backup GPT
 
 read_disk() {
     local disk
@@ -27,7 +28,7 @@ disk_configuration() {
 
     disk="$(read_disk)"
     disk_size="$(blockdev --getsize64 "$disk")"
-    root_size=$((disk_size - ROOT_PARTITION_START_BYTES))
+    root_size=$((disk_size - ROOT_PARTITION_START_BYTES - END_RESERVE))
 
     esp_id="$(cat /proc/sys/kernel/random/uuid)"
     root_id="$(cat /proc/sys/kernel/random/uuid)"
