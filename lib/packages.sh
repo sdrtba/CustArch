@@ -129,7 +129,7 @@ HYPRLAND_PACKAGES=(
 )
 
 AUR_PACKAGES=(
-    timeshift-autosnap
+
 )
 
 aur_packages() {

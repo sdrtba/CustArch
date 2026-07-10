@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 
-ROOT_PARTITION_START_BYTES=1074790400 # 1GiB for esp
-END_RESERVE=1048576          # reserve for backup GPT
+MIB_BYTES=1048576
+ROOT_PARTITION_START_BYTES=1074790400 # 1MiB start + 1GiB ESP
+END_RESERVE_BYTES=1048576             # reserve aligned space at the end
 
 read_disk() {
     local disk
@@ -18,7 +19,7 @@ read_disk() {
 }
 
 disk_configuration() {
-    local disk disk_size root_size esp_id root_id
+    local disk disk_size aligned_disk_size root_size esp_id root_id
 
     require_file "$CONFIG_FILE"
     grep -q '"device": "/dev/DISK"' "$CONFIG_FILE" || die "Missing /dev/DISK placeholder in $CONFIG_FILE"
@@ -28,12 +29,15 @@ disk_configuration() {
 
     disk="$(read_disk)"
     disk_size="$(blockdev --getsize64 "$disk")"
-    root_size=$((disk_size - ROOT_PARTITION_START_BYTES - END_RESERVE))
+    aligned_disk_size=$((disk_size / MIB_BYTES * MIB_BYTES))
+    root_size=$((aligned_disk_size - ROOT_PARTITION_START_BYTES - END_RESERVE_BYTES))
+    (( root_size > 0 )) || die "Calculated invalid root partition size for $disk: $root_size bytes"
 
     esp_id="$(cat /proc/sys/kernel/random/uuid)"
     root_id="$(cat /proc/sys/kernel/random/uuid)"
 
     log "Using disk: $disk"
+    log "Disk size: $disk_size bytes; aligned disk size: $aligned_disk_size bytes"
     log "Root partition size: $root_size bytes"
 
     sed -i \
