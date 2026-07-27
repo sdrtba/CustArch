@@ -12,6 +12,10 @@ run_postinstall() {
     systemctl enable systemd-zram-setup@zram0.service || warn "systemd-zram-setup@zram0 failed"
     systemctl enable reflector.timer || warn "reflector failed"
 
+    if [[ "${DESKTOP:-gnome}" == gnome ]]; then
+        systemctl enable gdm.service || warn "gdm failed"
+    fi
+
     ufw default deny incoming
     ufw default allow outgoing
 

@@ -74,7 +74,6 @@ DESKTOP_HARDWARE_PACKAGES=(
 DESKTOP_PORTAL_PACKAGES=(
     xdg-desktop-portal
     xdg-desktop-portal-gtk
-    xdg-desktop-portal-hyprland
 )
 
 DESKTOP_WAYLAND_PACKAGES=(
@@ -118,6 +117,7 @@ DESKTOP_STYLE_PACKAGES=(
 
 HYPRLAND_PACKAGES=(
     hyprland
+    xdg-desktop-portal-hyprland
     hyprlock
     hypridle
     hyprshot
@@ -126,6 +126,18 @@ HYPRLAND_PACKAGES=(
     rofi
     mako
     hyprpolkitagent
+)
+
+GNOME_PACKAGES=(
+    gnome-shell
+    gnome-session
+    gnome-settings-daemon
+    gnome-control-center
+    gnome-keyring
+    gdm
+    nautilus
+    gnome-console
+    xdg-desktop-portal-gnome
 )
 
 AUR_PACKAGES=(
@@ -137,6 +149,8 @@ aur_packages() {
 }
 
 target_packages() {
+    local desktop_environment="${DESKTOP:-gnome}"
+
     printf '%s\n' "${ADMIN_PACKAGES[@]}"
     printf '%s\n' "${CLI_PACKAGES[@]}"
     printf '%s\n' "${STORAGE_PACKAGES[@]}"
@@ -149,5 +163,16 @@ target_packages() {
     printf '%s\n' "${DESKTOP_WAYLAND_PACKAGES[@]}"
     printf '%s\n' "${DESKTOP_APPS_PACKAGES[@]}"
     printf '%s\n' "${DESKTOP_STYLE_PACKAGES[@]}"
-    printf '%s\n' "${HYPRLAND_PACKAGES[@]}"
+    case "$desktop_environment" in
+        gnome)
+            printf '%s\n' "${GNOME_PACKAGES[@]}"
+            ;;
+        hyprland)
+            printf '%s\n' "${HYPRLAND_PACKAGES[@]}"
+            ;;
+        *)
+            printf 'Unsupported DESKTOP: %s\n' "$desktop_environment" >&2
+            return 1
+            ;;
+    esac
 }

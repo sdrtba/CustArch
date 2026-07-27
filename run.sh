@@ -16,6 +16,7 @@ usage() {
 Usage:
   sudo ./run.sh --live
   sudo ./run.sh --post
+  sudo DESKTOP=hyprland ./run.sh --post
 EOF
 }
 
