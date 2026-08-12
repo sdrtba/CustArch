@@ -1,4 +1,5 @@
 .agents
 .codex
-user_credentials.json
 *.log
+*.gpg
+id25519
